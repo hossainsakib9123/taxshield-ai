@@ -19,12 +19,14 @@ export default async function handler(req, res) {
   const authHeader = req.headers.authorization || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!idToken) {
+    console.error("401: Missing Bearer token");
     return res.status(401).json({ error: "Missing login token. Please sign in again." });
   }
 
-  const fbKey = process.env.FIREBASE_WEB_API_KEY;
-  const geminiKey = process.env.GEMINI_API_KEY;
+  const fbKey = (process.env.FIREBASE_WEB_API_KEY || "").trim();
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!fbKey || !geminiKey) {
+    console.error("500: Missing env vars", { hasFbKey: !!fbKey, hasGeminiKey: !!geminiKey });
     return res.status(500).json({ error: "Server API keys are not configured." });
   }
 
@@ -37,29 +39,42 @@ export default async function handler(req, res) {
         body: JSON.stringify({ idToken }),
       }
     );
-   if (!authRes.ok) {
-      const errData = await authRes.json().catch(() => ({}));
-      return res.status(401).json({ error: `Auth failed: ${errData?.error?.message || authRes.status}` });
+    if (!authRes.ok) {
+      const authErr = await authRes.json().catch(() => ({}));
+      const msg = authErr?.error?.message || `HTTP ${authRes.status}`;
+      console.error("FIREBASE AUTH 401:", msg);
+      return res.status(401).json({ error: `Firebase Auth failed: ${msg}` });
     }
 
-    // 3. Forward request to Gemini API
+    // 3. Forward request to Gemini API (using x-goog-api-key header for AQ. keys)
     const { model = "gemini-2.5-flash", contents, generationConfig, systemInstruction } = req.body || {};
     const payload = { contents };
     if (generationConfig) payload.generationConfig = generationConfig;
     if (systemInstruction) payload.systemInstruction = systemInstruction;
 
     const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiKey,
+        },
         body: JSON.stringify(payload),
       }
     );
 
-    const data = await geminiRes.json();
-    return res.status(geminiRes.status).json(data);
+    const data = await geminiRes.json().catch(() => ({}));
+    if (!geminiRes.ok) {
+      const gMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
+      console.error("GEMINI API ERROR:", geminiRes.status, gMsg);
+      return res.status(geminiRes.status).json({ error: `Gemini failed: ${gMsg}` });
+    }
+
+    return res.status(200).json(data);
   } catch (err) {
+    console.error("SERVER CRASH:", err);
     return res.status(500).json({ error: err.message || "Server error" });
   }
 }
+
