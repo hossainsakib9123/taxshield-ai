@@ -86,8 +86,8 @@ const firebaseConfig = {
   appId: "1:369491910151:web:092a18489d4def657614a2"
 };
 // ===== 2. YOUR WHATSAPP NUMBER (country code first, digits only) =====
-const CONTACT_WHATSAPP = "91XXXXXXXXXX";
-const MODEL = "gemini-3.8-flash", FREE_LIMIT = 5;
+const CONTACT_WHATSAPP = "919123369513";
+const MODEL = "gemini-3.8-flash", FREE_LIMIT = 2;
 
 let user=null,auth,db,fs,drafts=0,mem={},offline=false;
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -238,7 +238,7 @@ function cloudSave(c){clearTimeout(pending[c.id]?.t);const run=()=>{delete pendi
 function cloudDel(id){clearTimeout(pending[id]?.t);delete pending[id];fs.deleteDoc(caseRef(id)).catch(cloudErr)}
 const flush=()=>Promise.all(Object.values(pending).map(p=>{clearTimeout(p.t);return p.run()}));
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
-function badge(){$('#usage').textContent=user?`Free Trial: ${drafts}/${FREE_LIMIT} Notices Used`:'Offline Demo Mode';$('#signout').textContent=user?'Sign Out':'Sign In'}
+function badge(){$('#usage').textContent=user?`Free Trial: ${drafts}/${FREE_LIMIT} Notices Used`:$('#signout').textContent=user?'Sign Out':'Sign In'}
 function countDraft(){drafts++;badge();fs.setDoc(userRef(),{drafts_generated:fs.increment(1)},{merge:true}).catch(cloudErr)}
 $('#upgrade').onclick=()=>open(`https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent('Hi, I want to upgrade to TaxShield AI Pro (₹1,499/mo). Account: '+(user?.email||'not signed in'))}`,'_blank','noopener');
 $('#offline').onclick=()=>{offline=true;$('#auth').hidden=true;badge()};
