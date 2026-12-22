@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read: if request.auth.uid == uid;
+      allow create: if request.auth.uid == uid && request.resource.data.get('drafts_generated', 0) <= 1;
+      allow update: if request.auth.uid == uid
+        && request.resource.data.get('drafts_generated', 0) >= resource.data.get('drafts_generated', 0);
+      match /cases/{caseId} {
+        allow read, write: if request.auth.uid == uid;
+      }
+    }
+  }
+}
