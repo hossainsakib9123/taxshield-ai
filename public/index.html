@@ -75,16 +75,10 @@ label{display:block;color:var(--mute);font-size:12px}label input,label select,la
 <div id="toast" aria-live="polite"></div>
 <div id="print"></div>
 <script>
-// ===== 1. PASTE YOUR FIREBASE WEB CONFIG HERE =====
-const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
-};
-// ===== 2. YOUR WHATSAPP NUMBER (country code first, digits only) =====
-const CONTACT_WHATSAPP = "91XXXXXXXXXX";
-const MODEL = "gemini-3.8-flash", FREE_LIMIT = 5;
+// Firebase web config is served by /api/firebase-config from the FIREBASE_WEB_API_KEY setting.
+// ===== YOUR WHATSAPP NUMBER (country code first, digits only) =====
+const CONTACT_WHATSAPP = "919123369513";
+const MODEL = "gemini-3.5-flash", FREE_LIMIT = 5;
 
 let user=null,auth,db,fs,drafts=0,mem={},offline=false;
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -246,7 +240,8 @@ badge();
 const AUTH_ERR={'auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters for the password.','auth/invalid-email':'Enter a valid email address.','auth/operation-not-allowed':'Enable Email/Password sign-in in the Firebase console.'};
 (async()=>{
  const off=m=>{$('#authMsg').textContent=m;$('#signin').disabled=$('#signup').disabled=true};
- if(!firebaseConfig.apiKey)return off('Sign-in is not set up yet. Paste your Firebase keys into index.html. Demo Mode works now.');
+ const firebaseConfig=await fetch('/api/firebase-config').then(r=>r.ok?r.json():null).catch(()=>null);
+ if(!firebaseConfig?.apiKey)return off('Sign-in is unavailable right now. Reload to try again. Demo Mode still works.');
  try{
   const [app,au,f]=await Promise.all(['app','auth','firestore'].map(n=>import(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${n}.js`)));
   const a=app.initializeApp(firebaseConfig);auth=au.getAuth(a);db=f.getFirestore(a);fs=f;

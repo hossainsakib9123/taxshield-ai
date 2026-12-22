@@ -3,7 +3,8 @@ const fail = (status, error) => Response.json({ error }, { status });
 
 export default async (req, context) => {
   const key = process.env.GEMINI_API_KEY;
-  const webKey = process.env.FIREBASE_WEB_API_KEY;
+  // Tolerate a value pasted with its surrounding quotes.
+  const webKey = (process.env.FIREBASE_WEB_API_KEY || "").replace(/["'\s,]/g, "");
   if (!key || !webKey) return fail(500, "Server is missing its environment variables.");
 
   // Only signed-in users may spend your Gemini quota.
