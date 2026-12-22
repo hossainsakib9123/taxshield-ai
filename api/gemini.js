@@ -19,14 +19,12 @@ export default async function handler(req, res) {
   const authHeader = req.headers.authorization || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   if (!idToken) {
-    console.error("401: Missing Bearer token");
     return res.status(401).json({ error: "Missing login token. Please sign in again." });
   }
 
   const fbKey = (process.env.FIREBASE_WEB_API_KEY || "").trim();
   const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!fbKey || !geminiKey) {
-    console.error("500: Missing env vars", { hasFbKey: !!fbKey, hasGeminiKey: !!geminiKey });
     return res.status(500).json({ error: "Server API keys are not configured." });
   }
 
@@ -46,7 +44,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: `Firebase Auth failed: ${msg}` });
     }
 
-           // 3. Map { model, system, parts } from index.html to Gemini REST API format
+    // 3. Map { model, system, parts } from index.html to Gemini REST API format
     const rawBody = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const source = rawBody.payload || rawBody;
 
@@ -69,4 +67,32 @@ export default async function handler(req, res) {
         ? { parts: [{ text: source.system }] }
         : source.system;
     }
+
+    // 4. Call Gemini API
+    const geminiRes = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiKey,
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const data = await geminiRes.json().catch(() => ({}));
+    if (!geminiRes.ok) {
+      const gMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
+      console.error("GEMINI API ERROR:", geminiRes.status, gMsg);
+      return res.status(geminiRes.status).json({ error: `Gemini failed: ${gMsg}` });
+    }
+
+    return res.status(200).json(data);
+  } catch (err) {
+    console.error("SERVER CRASH:", err);
+    return res.status(500).json({ error: err.message || "Server error" });
+  }
+}
+
 
