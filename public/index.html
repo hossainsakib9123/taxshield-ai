@@ -285,11 +285,61 @@ $('#word').onclick=()=>{
  a.download=`${cur.data.reply_form}_${cur.data.client_name}.doc`.replace(/[^\w.-]+/g,'_');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Word file downloaded')};
 onbeforeprint=()=>$('#print').innerHTML=cur?.html||'<p>Open a case with a draft to print it.</p>';
 
-function fillFirm(){$('#firmF').innerHTML=FIRM.map(([k,l])=>`<label>${l}<input id="f_${k}" value="${esc(LS.get('ts_firm',{})[k])}"></label>`).join('')}
+let firmLogo='';
+function buildPreviewHTML(f,logo){
+ const v=(k,l)=>esc(f[k]||`[${l}]`);
+ return `<div style="text-align:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px">${logo?`<img src="${logo}" style="max-height:48px;margin-bottom:6px"><br>`:''}<div style="font-size:16pt;font-weight:700">${v('firm','Firm Name')}</div><div style="font-size:10pt">Chartered Accountants | FRN: ${v('frn','FRN')}<br>${v('addr','Office Address')}<br>${v('contact','Email / Phone')}</div></div><div style="color:#666;font-size:10pt;margin:18px 0">[Your GST Notice Reply content appears here...]</div><div style="margin-top:24px;font-size:10.5pt">Yours faithfully,<br>For <b>${v('firm','Firm Name')}</b><br><br><b>${v('name','CA Signatory Name')}</b><br>Chartered Accountant, Authorised Representative<br>Membership No.: ${v('mno','Membership No.')}</div>`;
+}
+function renderFirmPreview(){
+ const f=Object.fromEntries(FIRM.map(([k])=>[k,($('#f_'+k)?.value||'').trim()]));
+ $('#logoBox').innerHTML=firmLogo?`<img src="${firmLogo}" style="width:100%;height:100%;object-fit:contain">`:'Logo';
+ $('#firmPreview').innerHTML=buildPreviewHTML(f,firmLogo);
+}
+function showFirmProfile(){
+ const f=LS.get('ts_firm',{});
+ $('#p_logo').innerHTML=f.logo?`<img src="${f.logo}" style="width:100%;height:100%;object-fit:contain">`:'No Logo';
+ $('#p_firm').textContent=f.firm||'Unnamed Firm';
+ $('#p_sub').textContent=`Chartered Accountants${f.frn?' • FRN: '+f.frn:''}`;
+ $('#p_details').innerHTML=FIRM.map(([k,l])=>`<div><div style="font-size:12px;color:var(--mute)">${l}</div><div style="font-weight:500">${esc(f[k]||'Not set')}</div></div>`).join('');
+ $('#p_preview').innerHTML=buildPreviewHTML(f,f.logo||'');
+ $('#firmView').hidden=false;
+ $('#firmEdit').hidden=true;
+}
+function fillFirm(){
+ const saved=LS.get('ts_firm',{});
+ firmLogo=saved.logo||'';
+ $('#firmF').innerHTML=FIRM.map(([k,l])=>`<label>${l}<input id="f_${k}" value="${esc(saved[k])}"></label>`).join('');
+ $('#firmF').oninput=renderFirmPreview;
+ renderFirmPreview();
+ if(saved.firm){showFirmProfile()}else{$('#firmView').hidden=true;$('#firmEdit').hidden=false;$('#cancelFirmBtn').hidden=true}
+}
 fillFirm();
-$('#saveFirm').onclick=async()=>{const v=Object.fromEntries(FIRM.map(([k])=>[k,$('#f_'+k).value.trim()]));
+$('#f_logo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>150*1024)return toast('Keep logo under 150 KB.',1);const r=new FileReader();r.onload=()=>{firmLogo=r.result;renderFirmPreview()};r.readAsDataURL(f);e.target.value=''};
+$('#rmLogo').onclick=()=>{firmLogo='';renderFirmPreview()};
+$('#editFirmBtn').onclick=()=>{$('#firmFormTitle').textContent='Edit Firm Profile';$('#cancelFirmBtn').hidden=false;$('#firmView').hidden=true;$('#firmEdit').hidden=false};
+$('#cancelFirmBtn').onclick=()=>showFirmProfile();
+$('#newFirmBtn').onclick=()=>{
+ if(!confirm('Register a new firm? This will clear the form so you can enter new firm details.'))return;
+ firmLogo='';
+ FIRM.forEach(([k])=>{if($('#f_'+k))$('#f_'+k).value=''});
+ renderFirmPreview();
+ $('#firmFormTitle').textContent='Register New Firm';
+ $('#cancelFirmBtn').hidden=false;
+ $('#firmView').hidden=true;
+ $('#firmEdit').hidden=false;
+};
+$('#profileSignout').onclick=()=>$('#signout').click();
+$('#saveFirm').onclick=async()=>{
+ const v=Object.fromEntries(FIRM.map(([k])=>[k,$('#f_'+k).value.trim()]));
+ v.logo=firmLogo;
  if(!LS.set('ts_firm',v))return;
- try{if(user)await fs.setDoc(userRef(),{firm:v},{merge:true});toast('Letterhead saved. It applies to new drafts.')}catch(e){cloudErr(e)}};
+ try{
+  if(user)await fs.setDoc(userRef(),{firm:v},{merge:true});
+  toast('Firm profile saved.');
+  showFirmProfile();
+ }catch(e){cloudErr(e)}
+};
+
 
 // ===== Cloud sync, sign-in and usage =====
 const userRef=()=>fs.doc(db,'users',user.uid),caseRef=id=>fs.doc(db,'users',user.uid,'cases',String(id));
