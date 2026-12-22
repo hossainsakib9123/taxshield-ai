@@ -46,45 +46,27 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: `Firebase Auth failed: ${msg}` });
     }
 
-        // 3. Parse body safely & forward request to Gemini API
+           // 3. Map { model, system, parts } from index.html to Gemini REST API format
     const rawBody = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
     const source = rawBody.payload || rawBody;
-    const contents = source.contents || (source.prompt ? [{ role: "user", parts: [{ text: source.prompt }] }] : null);
+
+    let contents = source.contents;
+    if (!contents && source.parts) {
+      contents = [{ role: "user", parts: Array.isArray(source.parts) ? source.parts : [source.parts] }];
+    }
 
     if (!contents) {
-      console.error("MISSING CONTENTS. Keys received:", Object.keys(rawBody));
       return res.status(400).json({ error: `No contents sent. Keys received: ${Object.keys(rawBody).join(", ")}` });
     }
 
     const model = "gemini-3.5-flash-lite";
     const payload = { contents };
     if (source.generationConfig) payload.generationConfig = source.generationConfig;
-    if (source.systemInstruction) payload.systemInstruction = source.systemInstruction;
-
-
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": geminiKey,
-        },
-        body: JSON.stringify(payload),
-      }
-    );
-
-    const data = await geminiRes.json().catch(() => ({}));
-    if (!geminiRes.ok) {
-      const gMsg = data?.error?.message || `HTTP ${geminiRes.status}`;
-      console.error("GEMINI API ERROR:", geminiRes.status, gMsg);
-      return res.status(geminiRes.status).json({ error: `Gemini failed: ${gMsg}` });
+    if (source.systemInstruction) {
+      payload.systemInstruction = source.systemInstruction;
+    } else if (source.system) {
+      payload.systemInstruction = typeof source.system === "string"
+        ? { parts: [{ text: source.system }] }
+        : source.system;
     }
-
-    return res.status(200).json(data);
-  } catch (err) {
-    console.error("SERVER CRASH:", err);
-    return res.status(500).json({ error: err.message || "Server error" });
-  }
-}
 
