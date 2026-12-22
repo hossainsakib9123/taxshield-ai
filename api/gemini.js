@@ -37,8 +37,9 @@ export default async function handler(req, res) {
         body: JSON.stringify({ idToken }),
       }
     );
-    if (!authRes.ok) {
-      return res.status(401).json({ error: "Invalid or expired session. Please log in again." });
+   if (!authRes.ok) {
+      const errData = await authRes.json().catch(() => ({}));
+      return res.status(401).json({ error: `Auth failed: ${errData?.error?.message || authRes.status}` });
     }
 
     // 3. Forward request to Gemini API
