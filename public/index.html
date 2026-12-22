@@ -137,7 +137,7 @@ function newCase(data,demo){
  data.reply_form=formFor(data.notice_type)||data.reply_form||'';
  cur={id:Date.now(),data,demo,html:'',wa:''};save();render();
 }
-$('#demo').onclick=()=>{const t=new Date(Date.now()+12*864e5);
+if($('#demo'))$('#demo').onclick=()=>{const t=new Date(Date.now()+12*864e5);
  newCase({notice_type:'ASMT-10',section_invoked:'Section 61',din_number:'',rfn:'',issuing_authority:'Central Tax, Superintendent, CGST Range (Sample)',client_name:'Shree Balaji Traders (Sample)',gstin:'08ABCDE1234F1Z5',financial_year:'2023-24',reply_deadline:t.toLocaleDateString('en-CA'),total_demand_inr:599350,discrepancies:[
  {issue_title:'ITC in GSTR-3B exceeds GSTR-2B',amount_inr:482350,officer_observation:'Input tax credit claimed in GSTR-3B is higher than the credit reflected in GSTR-2B for the year.'},
  {issue_title:'ITC from supplier with cancelled registration',amount_inr:117000,officer_observation:'Credit availed on invoices of a supplier whose registration was cancelled retrospectively.'}]},true);
@@ -242,7 +242,6 @@ addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 function badge(){$('#usage').textContent=user?`Free Trial: ${drafts}/${FREE_LIMIT} Notices Used`:$('#signout').textContent=user?'Sign Out':'Sign In'}
 function countDraft(){drafts++;badge();fs.setDoc(userRef(),{drafts_generated:fs.increment(1)},{merge:true}).catch(cloudErr)}
 $('#upgrade').onclick=()=>open(`https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent('Hi, I want to upgrade to TaxShield AI Pro (₹1,499/mo). Account: '+(user?.email||'not signed in'))}`,'_blank','noopener');
-$('#offline').onclick=()=>{offline=true;$('#auth').hidden=true;badge()};
 $('#signout').onclick=()=>{offline=false;$('#auth').hidden=false};
 try{localStorage.removeItem('ts_key')}catch{}
 badge();
