@@ -70,29 +70,66 @@ label{display:block;color:var(--mute);font-size:12px}label input,label select,la
 </section>
 
 <section id="firm" hidden>
-<h2>Firm Letterhead Profile</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start">
-  <div class="card">
-    <h3 style="margin:0 0 12px;font-size:15px">Firm &amp; Signatory Details</h3>
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)">
-      <div id="logoBox" style="width:56px;height:56px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--bg);font-size:11px;color:var(--mute);flex:none">Logo</div>
-      <div style="flex:1">
-        <label style="margin:0">Firm Logo (optional, PNG/JPG under 150 KB)<input id="f_logo" type="file" accept="image/png,image/jpeg" style="margin-top:4px;padding:4px"></label>
-        <button id="rmLogo" type="button" style="margin-top:6px;padding:4px 8px;font-size:12px">Remove Logo</button>
+  <!-- VIEW 1: SAVED PROFILE INTERFACE -->
+  <div id="firmView" hidden>
+    <h2>Firm Profile</h2>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line)">
+        <div id="p_logo" style="width:72px;height:72px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;background:var(--bg);font-size:12px;color:var(--mute);flex:none">No Logo</div>
+        <div style="flex:1;min-width:200px">
+          <h3 id="p_firm" style="margin:0 0 4px;font-size:20px"></h3>
+          <div id="p_sub" style="color:var(--mute);font-size:13px"></div>
+        </div>
+        <button id="editFirmBtn" type="button">Edit Profile</button>
+      </div>
+      <div id="p_details" class="grid" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15px">Letterhead Preview</h3>
+        <span class="badge">Active on Word &amp; PDF</span>
+      </div>
+      <div id="p_preview" style="background:#fff;color:#111;padding:24px;border-radius:6px;font:11pt/1.45 'Times New Roman',serif"></div>
+    </div>
+
+    <!-- BOTTOM ACTIONS: REGISTER NEW FIRM & SIGN OUT -->
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <button id="newFirmBtn" type="button">+ Register New Firm</button>
+      <button id="profileSignout" type="button" style="border-color:#8d2f24;color:#ffb4a8">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- VIEW 2: REGISTER / EDIT FORM -->
+  <div id="firmEdit">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0" id="firmFormTitle">Firm Letterhead Profile</h2>
+      <button id="cancelFirmBtn" type="button" hidden>Back to Profile</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start">
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:15px">Firm &amp; Signatory Details</h3>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)">
+          <div id="logoBox" style="width:56px;height:56px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--bg);font-size:11px;color:var(--mute);flex:none">Logo</div>
+          <div style="flex:1">
+            <label style="margin:0">Firm Logo (optional, PNG/JPG under 150 KB)<input id="f_logo" type="file" accept="image/png,image/jpeg" style="margin-top:4px;padding:4px"></label>
+            <button id="rmLogo" type="button" style="margin-top:6px;padding:4px 8px;font-size:12px">Remove Logo</button>
+          </div>
+        </div>
+        <div class="grid" id="firmF"></div>
+        <div class="row"><button class="p" id="saveFirm">Save Letterhead Profile</button></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;font-size:15px">Live Letterhead Preview</h3>
+          <span class="badge">Appears on Word &amp; PDF</span>
+        </div>
+        <div id="firmPreview" style="background:#fff;color:#111;padding:24px;border-radius:6px;font:11pt/1.45 'Times New Roman',serif;min-height:280px"></div>
       </div>
     </div>
-    <div class="grid" id="firmF"></div>
-    <div class="row"><button class="p" id="saveFirm">Save Letterhead Profile</button></div>
   </div>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h3 style="margin:0;font-size:15px">Live Letterhead Preview</h3>
-      <span class="badge">Appears on Word &amp; PDF</span>
-    </div>
-    <div id="firmPreview" style="background:#fff;color:#111;padding:24px;border-radius:6px;font:11pt/1.45 'Times New Roman',serif;min-height:280px"></div>
-  </div>
-</div>
 </section>
+
 
 </main>
 <div id="load" hidden><div class="card"><ol id="steps"></ol></div></div>
