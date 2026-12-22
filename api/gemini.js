@@ -46,11 +46,21 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: `Firebase Auth failed: ${msg}` });
     }
 
-    // 3. Forward request to Gemini API (using x-goog-api-key header for AQ. keys)
-    const { model = "gemini-2.5-flash", contents, generationConfig, systemInstruction } = req.body || {};
+        // 3. Parse body safely & forward request to Gemini API
+    const rawBody = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+    const source = rawBody.payload || rawBody;
+    const contents = source.contents || (source.prompt ? [{ role: "user", parts: [{ text: source.prompt }] }] : null);
+
+    if (!contents) {
+      console.error("MISSING CONTENTS. Keys received:", Object.keys(rawBody));
+      return res.status(400).json({ error: `No contents sent. Keys received: ${Object.keys(rawBody).join(", ")}` });
+    }
+
+    const model = "gemini-3.5-flash-lite";
     const payload = { contents };
-    if (generationConfig) payload.generationConfig = generationConfig;
-    if (systemInstruction) payload.systemInstruction = systemInstruction;
+    if (source.generationConfig) payload.generationConfig = source.generationConfig;
+    if (source.systemInstruction) payload.systemInstruction = source.systemInstruction;
+
 
     const geminiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
